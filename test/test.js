@@ -638,6 +638,23 @@ describe("- Testing cli.js", function () {
             assert.equal(r.status, 1);
             console.log(r.output);
         })
+
+        it("should fail and name the missing option: no event path", function () {
+            var command = get_shell("node ../build/cli.js -l ./functs/test-func.js");
+            var r = spawnSync(command[0], command[1]);
+            process_outputs(r);
+            assert.equal(r.status, 1);
+            assert.include(r.output, "missing required option '-e, --event-path <path>'");
+            assert.include(r.output, "Usage: lambda-local");
+        });
+
+        it("should fail and name the missing option: no lambda path", function () {
+            var command = get_shell("node ../build/cli.js -e ./events/test-event.js");
+            var r = spawnSync(command[0], command[1]);
+            process_outputs(r);
+            assert.equal(r.status, 1);
+            assert.include(r.output, "missing required option '-l, --lambda-path <lambda index path>'");
+        });
     });
 
     describe("* Environment test run", function () {

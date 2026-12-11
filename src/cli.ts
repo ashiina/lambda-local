@@ -79,7 +79,10 @@ import utils = require('./lib/utils');
     }
 
     if (!lambdaPath || !eventPath) {
-        program.help();
+        console.error(!lambdaPath
+            ? "error: missing required option '-l, --lambda-path <lambda index path>'"
+            : "error: missing required option '-e, --event-path <path>' (or use --watch)");
+        program.help({ error: true });
     }
 
     // default handler name

@@ -640,6 +640,26 @@ describe("- Testing cli.js", function () {
         })
     });
 
+    if (get_node_major_version() >= 12) {
+        describe("* ECMAScript event file", function () {
+            it("should pass the default export of an ESM event file", function () {
+                var command = get_shell("node ../build/cli.js -l ./functs/test-func-esm.mjs -e ./events/test-event-esm.mjs --esm");
+                var r = spawnSync(command[0], command[1]);
+                process_outputs(r);
+                assert.equal(r.status, 0);
+                assert.include(r.output, '"result": "testvar"');
+            });
+
+            it("should still load a CommonJS event file with --esm", function () {
+                var command = get_shell("node ../build/cli.js -l ./functs/test-func-esm.mjs -e ./events/test-event.js --esm");
+                var r = spawnSync(command[0], command[1]);
+                process_outputs(r);
+                assert.equal(r.status, 0);
+                assert.include(r.output, '"result": "testvar"');
+            });
+        });
+    }
+
     describe("* Environment test run", function () {
         it("event should have used ENV while building", function () {
             var command = get_shell("node ../build/cli.js -l ./functs/test-func-env.js -e ./events/test-event-env.js -v 1 --envdestroy -E {\"TEST_HUBID\":\"potato\"}");

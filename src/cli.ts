@@ -152,52 +152,70 @@ import utils = require('./lib/utils');
         if(program.watch) return null;
         return require(utils.getAbsolutePath(eventPath));
     }
-    try {
-        var init_time = new Date().getTime();
-        // execute
-        const opts = {
-            event: event,
-            lambdaPath: lambdaPath,
-            lambdaHandler: lambdaHandler,
-            esm: esm,
-            profilePath: profilePath,
-            profileName: profileName,
-            region: region,
-            callbackWaitsForEmptyEventLoop: callbackWaitsForEmptyEventLoop,
-            timeoutMs: timeoutMs,
-            environment: environment,
-            envdestroy: envdestroy,
-            envfile: envfile,
-            verboseLevel: verboseLevel,
-        };
 
-        if(program.watch) {
-            return lambdaLocal.watch({ ...opts, port });
-        }
-
-        lambdaLocal.execute({
-            ...opts,
-            callback: function(err /*, data */) { //data unused
-                var exec_time = new Date().getTime() - init_time;
-                if (_close_inspector) {
-                    _close_inspector();
-                }
-                if (err !== null && typeof err !== 'undefined') {
-                    if (verboseLevel > 0) {
-                        logger.log('error', 'Lambda failed in ' + exec_time + 'ms.');
-                    }
-                    // Finish the process
-                    process.exit(1);
-                } else {
-                    if (verboseLevel > 0) {
-                        logger.log('info', 'Lambda successfully executed in ' + exec_time + 'ms.');
-                    }
-                    process.exit(0);
-                }
-            }
+    // With --esm, load a JS event file with import() so ES module events work (#248).
+    // JSON events keep using require(), which does not need import attributes.
+    if (esm && !program.watch && !/\.json$/i.test(eventPath)) {
+        var eventUrl = require('url').pathToFileURL(utils.getAbsolutePath(eventPath)).href;
+        // use eval to avoid typescript transpilation of dynamic import ()
+        eval("import(eventUrl)").then(function(mod) {
+            run(mod.default !== undefined ? mod.default : mod);
+        }, function(err) {
+            logger.log('error', err);
+            process.exit(1);
         });
-    } catch (ex) {
-        logger.log('error', ex);
-        process.exit(1);
+    } else {
+        run(event);
+    }
+
+    function run(event) {
+        try {
+            var init_time = new Date().getTime();
+            // execute
+            const opts = {
+                event: event,
+                lambdaPath: lambdaPath,
+                lambdaHandler: lambdaHandler,
+                esm: esm,
+                profilePath: profilePath,
+                profileName: profileName,
+                region: region,
+                callbackWaitsForEmptyEventLoop: callbackWaitsForEmptyEventLoop,
+                timeoutMs: timeoutMs,
+                environment: environment,
+                envdestroy: envdestroy,
+                envfile: envfile,
+                verboseLevel: verboseLevel,
+            };
+
+            if(program.watch) {
+                return lambdaLocal.watch({ ...opts, port });
+            }
+
+            lambdaLocal.execute({
+                ...opts,
+                callback: function(err /*, data */) { //data unused
+                    var exec_time = new Date().getTime() - init_time;
+                    if (_close_inspector) {
+                        _close_inspector();
+                    }
+                    if (err !== null && typeof err !== 'undefined') {
+                        if (verboseLevel > 0) {
+                            logger.log('error', 'Lambda failed in ' + exec_time + 'ms.');
+                        }
+                        // Finish the process
+                        process.exit(1);
+                    } else {
+                        if (verboseLevel > 0) {
+                            logger.log('info', 'Lambda successfully executed in ' + exec_time + 'ms.');
+                        }
+                        process.exit(0);
+                    }
+                }
+            });
+        } catch (ex) {
+            logger.log('error', ex);
+            process.exit(1);
+        }
     }
 })();

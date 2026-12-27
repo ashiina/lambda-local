@@ -65,7 +65,7 @@ export function watch(opts) {
             return res.end(JSON.stringify({ error }));
         }
         try {
-            _getRequestPayload(req, async (error, result) => {
+            _getRequestPayload(req, opts.forceApiGateway, async (error, result) => {
                 try {
                     if(error) throw error;
                     const data = await execute({ ...opts, event: result });
@@ -85,7 +85,7 @@ export function watch(opts) {
     })
 }
 
-function _getRequestPayload(req, callback) {
+function _getRequestPayload(req, forceApiGateway, callback) {
     /*
      * Handle HTTP server functions.
      */
@@ -101,8 +101,8 @@ function _getRequestPayload(req, callback) {
             callback(err);
             return;
         }
-        if (payload.event) {
-            // compatibility: if "event" was provided.
+        if (!forceApiGateway && payload.event) {
+            // Preserve the legacy direct invocation format by default.
             event = payload.event;
         } else {
             // Format: https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html#http-api-develop-integrations-lambda.proxy-format

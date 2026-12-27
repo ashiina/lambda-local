@@ -713,6 +713,18 @@ describe("- Testing cli.js", function () {
                     cb
                 );
             });
+            it("keeps an event field in the request body with --force-api-gateway", function (cb) {
+                var command = get_shell("node ../build/cli.js -l ./functs/test-func-echo.js --watch --force-api-gateway");
+                var r = spawnAsync(command[0], command[1]);
+                var payload = {event: "envelope-completed", retryCount: 0};
+                doRequestWhenReady(r, payload,
+                    (result) => {
+                        assert.equal(result.version, "2.0");
+                        assert.deepEqual(result.body, payload);
+                    },
+                    cb
+                );
+            });
         });
     }
 

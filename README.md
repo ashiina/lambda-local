@@ -156,6 +156,7 @@ lambdaLocal.execute({
 *    `--envfile <path/to/env/file>`                     (optional) Set extra environment variables from an env file
 *    `--inspect [[host:]port]`                          (optional) Starts lambda-local using the NodeJS inspector (available in nodejs > 8.0.0)
 *    `-W, --watch [port]`                               (optional) Starts lambda-local in watch mode listening to the specified port [1-65535].
+*    `--force-api-gateway`                              (optional) Always use the API Gateway format in watch mode, even for requests with a top-level `event` field.
 
 ### CLI examples
 
@@ -198,6 +199,11 @@ You can also use the following format for your event, in order to avoid using th
 ```
 
 In this case, the event will be passed directly to the handler.
+
+For webhooks that use `event` as part of the payload, run
+`lambda-local -l examples/handler_gateway2.js --watch 8008 --force-api-gateway`.
+A request such as `{"event":"envelope-completed","retryCount":0}` then reaches
+the handler with both fields in `event.body`.
 
 ## About: Definitions
 

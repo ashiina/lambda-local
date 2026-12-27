@@ -47,6 +47,8 @@ import utils = require('./lib/utils');
             '(optional) Starts lambda-local using the NodeJS inspector (available in nodejs > 8.0.0)')
         .option('-W, --watch [port]', 
             '(optional) Starts lambda-local in watch mode listening to the specified port [1-65535]. Default is 8008')
+        .option('--force-api-gateway',
+            '(optional) Always wrap watch requests in an API Gateway event, even if the body has an "event" field.')
         .parse(process.argv);
     
     var eventPath = program.eventPath,
@@ -172,7 +174,7 @@ import utils = require('./lib/utils');
         };
 
         if(program.watch) {
-            return lambdaLocal.watch({ ...opts, port });
+            return lambdaLocal.watch({ ...opts, port, forceApiGateway: program.forceApiGateway });
         }
 
         lambdaLocal.execute({
